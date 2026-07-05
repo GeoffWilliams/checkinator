@@ -1,0 +1,29 @@
+#!/bin/sh
+# postinst script for checkinator
+set -e
+
+case "$1" in
+    configure)
+
+        # --- configuration ownership / permissions -------------------------
+        if [ -d /etc/checkinator ]; then
+            chown root:root /etc/checkinator
+            chmod 0750 /etc/checkinator
+        fi
+        if [ -f /etc/checkinator/checkinator_config.yaml ]; then
+            chown root:root /etc/checkinator/checkinator_config.yaml
+            chmod 0640 /etc/checkinator/checkinator_config.yaml
+        fi
+        if [ -f /etc/checkinator/log_config.json ]; then
+            chown root:root /etc/checkinator/log_config.json
+            chmod 0640 /etc/checkinator/log_config.json
+        fi
+        ;;
+
+    abort-upgrade|abort-remove|abort-deconfigure)
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

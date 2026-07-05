@@ -1,0 +1,31 @@
+Source: checkinator
+Section: utils
+Priority: optional
+Maintainer: Geoff Williams <geoff@declarativesystems.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ python3 (>= 3.11),
+ python3-venv,
+ python3-dev,
+ build-essential,
+ libffi-dev,
+ swig,
+ liblgpio-dev,
+ ca-certificates
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: checkinator
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+ python3,
+ liblgpio1,
+ adduser
+Description: checkinator monitoring service
+ A Python application packaged with a self-contained virtualenv. The
+ application code is installed under /opt/checkinator, all Python dependencies
+ from requirements.txt are bundled into /opt/checkinator/venv, configuration
+ lives in /etc/checkinator and the program runs as a systemd service as root 
+ (hardware library requirement)

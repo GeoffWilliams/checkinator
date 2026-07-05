@@ -1,0 +1,48 @@
+ping:
+  # If any of these hosts responds, internet is up
+  internet_hosts:
+    # google
+  - "8.8.8.8"
+    # cloudflare
+  - "1.1.1.1" 
+  
+  # If all the internet address are unreachable, we will test if the
+  # lan itself is down. 
+  lan_hosts:
+    # replace with the IP address of your router (eg 192.168.0.1)
+  - 10.20.0.1
+
+  # how long to wait for a ping to succeed
+  timeout: 2
+
+  # how long to wait before re-testing connectivity
+  interval: 1
+
+  # if CSV output is wanted, set the file to write here
+  csv_file: /var/lib/checkinator/checkinator_events.csv
+
+  # timezone to use in CSV file (will be converted to time offset)
+  csv_timezone: Australia/Sydney
+
+buzzer:
+  # enable the buzzer
+  enabled: true
+
+eyes:
+  # percentage 0..1
+  brightness: 0.5
+
+  # how long to wait in seconds after sending an LED command
+  wait_time: 0.01
+
+  # how long LEDs stay off after recovering from outage in seconds
+  recovery_time: 5
+  blink:
+    # enable blinking
+    enabled: true
+    
+    # only blink every n checks
+    every: 1
+
+    # how long the blink lasts in seconds
+    off_interval: 0.01
