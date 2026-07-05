@@ -18,11 +18,14 @@ A future checking machine sent back through time to monitor your network!
      * Slowly if initial fault was at the LAN/WIFI level
      * Fast if the initial fault was at the internet level
 * Once internet reachable again, beeping and flashing stops
+
+## Cool features
 * Events are logged in CSV to `/var/lib/checkinator/checkinator_events.csv` (configurable)
 * Alarm test mode
+* Web server for viewing/downloading the CSV file (port 8000)
 
 ## Todo
-* Web server for downloading the CSV file
+
 * Do something with the OLED, perhaps "Days since last outage"
 * Do something with the buttons:
      * Button A power off

@@ -30,6 +30,7 @@ override_dh_auto_install:
 	# --- application code ------------------------------------------------
 	install -d $(DEST)$(APPDIR)
 	cp -a src $(DEST)$(APPDIR)/
+	cp -a res $(DEST)$(APPDIR)/
 	find $(DEST)$(APPDIR) -name '__pycache__' -type d -prune -exec rm -rf {} +
 	find $(DEST)$(APPDIR) -name '*.py[co]' -delete
 

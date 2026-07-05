@@ -19,6 +19,15 @@ logger = logging.getLogger(__name__)
 #
 
 @dataclass
+class HttpConfig:
+    enabled: bool = False
+    port: int = 0
+    host: str = None
+    username: str = None
+    password: str = None
+    debug: bool = False
+
+@dataclass
 class PingConfig:
     internet_hosts: List[str] = field(default_factory=list)
     lan_hosts: List[str] = field(default_factory=list)
@@ -48,6 +57,7 @@ class EyesConfig:
 
 @dataclass
 class Config:
+    http: HttpConfig
     ping: PingConfig
     buzzer: BuzzerConfig
     eyes: EyesConfig

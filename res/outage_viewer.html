@@ -1,0 +1,426 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outage Viewer</title>
+<style>
+  :root{
+    --bg:#0d141c;
+    --panel:#141d28;
+    --panel-2:#1b2735;
+    --line:#26333f;
+    --ink:#e7eef5;
+    --muted:#8598ab;
+    --faint:#5d6f82;
+    --internet:#f5a524;   /* internet down */
+    --lan:#f4436c;        /* lan down */
+    --test:#9d7bf4;       /* test outage */
+    --up:#2ec77a;         /* recovered / up */
+    --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:
+      radial-gradient(1200px 500px at 15% -10%, #16222f 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding:28px clamp(16px,4vw,48px) 64px;
+  }
+  header{max-width:1100px;margin:0 auto 22px}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--faint);margin-bottom:6px;
+  }
+  h1{
+    margin:0;font-size:clamp(22px,3.4vw,30px);font-weight:650;letter-spacing:-.01em;
+  }
+  h1 .up{color:var(--up)}
+  .wrap{max-width:1100px;margin:0 auto}
+
+  /* controls */
+  .controls{
+    display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:12px;margin-bottom:16px;
+  }
+  .controls label{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.05em}
+  input[type=text]{
+    flex:1 1 220px;min-width:160px;
+    background:var(--bg);border:1px solid var(--line);border-radius:8px;
+    color:var(--ink);font-family:var(--mono);font-size:13px;padding:9px 11px;
+  }
+  input[type=text]:focus{outline:2px solid var(--internet);outline-offset:1px;border-color:transparent}
+  button{
+    font-family:var(--sans);font-size:13px;font-weight:600;
+    background:var(--panel-2);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:9px 15px;cursor:pointer;
+    transition:background .12s,border-color .12s;
+  }
+  button:hover{background:#233240;border-color:#33475a}
+  button.primary{background:var(--internet);color:#241700;border-color:transparent}
+  button.primary:hover{background:#ffb733}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .hint{font-size:12px;color:var(--faint);margin:2px 2px 0;width:100%}
+  .hint code{font-family:var(--mono);color:var(--muted)}
+
+  /* status line */
+  #status{min-height:20px;font-size:13px;color:var(--muted);margin:0 2px 16px;font-family:var(--mono)}
+  #status.error{color:var(--lan)}
+
+  /* stat cards */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .card .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .card .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.01em}
+  .card .sub{font-size:12px;color:var(--faint);margin-top:2px}
+  .card .v small{font-size:14px;color:var(--muted);font-weight:500}
+
+  /* panel */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 8px;margin-bottom:22px}
+  .panel h2{margin:0 0 2px;font-size:14px;font-weight:650}
+  .panel .sub{font-size:12px;color:var(--faint);margin:0 0 14px}
+
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin:0 0 10px}
+  .legend span{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-family:var(--mono)}
+  .swatch{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  /* timeline svg */
+  .timeline-scroll{overflow-x:auto;padding-bottom:6px}
+  svg{display:block}
+  .lane-label{font-family:var(--mono);font-size:11px;fill:var(--muted);letter-spacing:.05em}
+  .axis-label{font-family:var(--mono);font-size:10px;fill:var(--faint)}
+  .grid{stroke:var(--line);stroke-width:1}
+  .lane-bg{fill:var(--panel-2);opacity:.4}
+  rect.seg{cursor:default;transition:opacity .1s}
+  rect.seg:hover{opacity:.82}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+  th{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:500}
+  td{font-variant-numeric:tabular-nums}
+  td.type{font-family:var(--mono);font-weight:600}
+  .tag{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}
+  tbody tr:hover{background:var(--panel-2)}
+  .dur{font-family:var(--mono);color:var(--muted)}
+  .empty{color:var(--faint);font-size:13px;padding:20px 12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">network monitor</div>
+  <h1>Outage <span class="up">viewer</span></h1>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <label for="url">source</label>
+    <input id="url" type="text" value="/csv" spellcheck="false" autocomplete="off">
+    <button class="primary" id="load">Load</button>
+    <button id="pick">Upload file…</button>
+    <input id="file" type="file" accept=".csv,text/csv" hidden>
+    <p class="hint">Point <code>source</code> at your FastAPI endpoint (e.g. <code>/csv</code> or <code>http://localhost:8000/csv</code>), or upload / drag-drop the file. Loads from the same origin work best.</p>
+  </div>
+
+  <p id="status">Waiting for data…</p>
+
+  <div id="output" hidden>
+    <div class="stats" id="stats"></div>
+
+    <section class="panel">
+      <h2>Outage timeline</h2>
+      <p class="sub" id="timeline-range"></p>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--internet)"></i>Internet down</span>
+        <span><i class="swatch" style="background:var(--lan)"></i>LAN down</span>
+        <span><i class="swatch" style="background:var(--test)"></i>Test outage</span>
+      </div>
+      <div class="timeline-scroll"><div id="timeline"></div></div>
+    </section>
+
+    <section class="panel">
+      <h2>Outage log</h2>
+      <p class="sub" id="log-count"></p>
+      <table>
+        <thead><tr><th>#</th><th>Type</th><th>Start</th><th>End</th><th>Duration</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+    </section>
+  </div>
+</div>
+
+<script>
+const DOWN_TYPES = {DOWN_LAN:"LAN", DOWN_INTERNET:"INTERNET", DOWN_TEST:"TEST"};
+const COLORS = {LAN:"var(--lan)", INTERNET:"var(--internet)", TEST:"var(--test)"};
+const LANE_ORDER = ["INTERNET","LAN","TEST"];
+// Nominal poll gap (s) used to give single-sample outages a visible width.
+const MIN_TAIL_S = 6;
+
+const $ = id => document.getElementById(id);
+
+/* ---- minimal RFC-4180-ish CSV line splitter (handles quoted commas) ---- */
+function splitCSVLine(line){
+  const out=[]; let cur="", q=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(q){
+      if(c==='"'){ if(line[i+1]==='"'){cur+='"';i++;} else q=false; }
+      else cur+=c;
+    } else {
+      if(c==='"') q=true;
+      else if(c===','){ out.push(cur); cur=""; }
+      else cur+=c;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+
+function parseCSV(text){
+  const lines = text.split(/\r?\n/).filter(l=>l.trim().length);
+  if(!lines.length) return [];
+  // detect header
+  let start = /timestamp/i.test(lines[0]) ? 1 : 0;
+  const rows=[];
+  for(let i=start;i<lines.length;i++){
+    const cols = splitCSVLine(lines[i]);
+    if(cols.length<2) continue;
+    const ts = new Date(cols[0].trim());
+    if(isNaN(ts)) continue;
+    rows.push({ts, event:cols[1].trim()});
+  }
+  rows.sort((a,b)=>a.ts-b.ts);
+  return rows;
+}
+
+/* ---- turn events into outage segments ---- */
+function buildSegments(rows){
+  const segs=[]; let cur=null;
+  const close=(endTs)=>{ if(cur){ cur.end=endTs; segs.push(cur); cur=null; } };
+  for(const {ts,event} of rows){
+    if(event in DOWN_TYPES){
+      const t = DOWN_TYPES[event];
+      if(!cur){ cur={type:t,start:ts,last:ts}; }
+      else if(cur.type!==t){ cur.end=ts; segs.push(cur); cur={type:t,start:ts,last:ts}; }
+      else { cur.last=ts; }
+    } else if(event==="recovered"){
+      close(ts);
+    } else if(event==="start_monitor"){
+      // monitor (re)started: we lost continuity — close at last observed down sample.
+      if(cur) close(cur.last);
+    }
+  }
+  if(cur) close(cur.last);
+  // give each segment at least a nominal width so blips are visible
+  for(const s of segs){
+    s.durMs = s.end - s.start;
+    s.drawEnd = new Date(Math.max(+s.end, +s.start + MIN_TAIL_S*1000));
+  }
+  return segs;
+}
+
+/* ---- formatting helpers ---- */
+const pad=n=>String(n).padStart(2,"0");
+const fmtClock=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const fmtDate=d=>d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
+function fmtDur(ms){
+  const s=Math.round(ms/1000);
+  if(s<60) return s+"s";
+  const m=Math.floor(s/60), r=s%60;
+  if(m<60) return r?`${m}m ${r}s`:`${m}m`;
+  const h=Math.floor(m/60), rm=m%60;
+  return rm?`${h}h ${rm}m`:`${h}h`;
+}
+
+/* ---- stats ---- */
+function renderStats(segs){
+  const el=$("stats"); el.innerHTML="";
+  const totalMs=segs.reduce((a,s)=>a+s.durMs,0);
+  const byType={};
+  for(const s of segs){ byType[s.type]=(byType[s.type]||0)+1; }
+  const longest=segs.reduce((a,s)=>s.durMs>((a&&a.durMs)||0)?s:a,null);
+
+  const cards=[
+    {k:"Outages",v:segs.length,sub:"windows detected"},
+    {k:"Total downtime",v:fmtDur(totalMs),sub:"summed across all"},
+    {k:"Longest",v:longest?fmtDur(longest.durMs):"—",sub:longest?`${longest.type.toLowerCase()} @ ${fmtClock(longest.start)}`:""},
+  ];
+  for(const t of LANE_ORDER){
+    if(byType[t]) cards.push({k:t.charAt(0)+t.slice(1).toLowerCase()+" drops",v:byType[t],sub:"",color:COLORS[t]});
+  }
+  for(const c of cards){
+    const d=document.createElement("div"); d.className="card";
+    d.innerHTML=`<div class="k">${c.k}</div><div class="v" ${c.color?`style="color:${c.color}"`:""}>${c.v}</div>`+
+                (c.sub?`<div class="sub">${c.sub}</div>`:"");
+    el.appendChild(d);
+  }
+}
+
+/* ---- timeline (SVG) ---- */
+function renderTimeline(segs){
+  const host=$("timeline");
+  if(!segs.length){ host.innerHTML='<p class="empty">No outages in this file — clean run.</p>'; return; }
+
+  const t0=Math.min(...segs.map(s=>+s.start));
+  const t1=Math.max(...segs.map(s=>+s.drawEnd));
+  const span=Math.max(t1-t0,1);
+
+  const lanes=LANE_ORDER.filter(t=>segs.some(s=>s.type===t));
+  const padL=86, padR=20, padT=14, laneH=44, gap=10, axisH=26;
+  const innerW=Math.max(720, host.clientHeight?720:host.parentElement.clientWidth-2)-padL-padR;
+  const W=padL+innerW+padR;
+  const H=padT + lanes.length*(laneH+gap) + axisH;
+  const x=ms=>padL + ((ms-t0)/span)*innerW;
+
+  const ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  svg.setAttribute("width",W);
+  svg.setAttribute("height",H);
+  svg.setAttribute("role","img");
+
+  // time gridlines + labels
+  const TICKS=6;
+  for(let i=0;i<=TICKS;i++){
+    const tx=padL + (innerW*i/TICKS);
+    const tms=t0 + span*i/TICKS;
+    const line=document.createElementNS(ns,"line");
+    line.setAttribute("x1",tx);line.setAttribute("x2",tx);
+    line.setAttribute("y1",padT-6);line.setAttribute("y2",padT+lanes.length*(laneH+gap)-gap);
+    line.setAttribute("class","grid");svg.appendChild(line);
+    const lab=document.createElementNS(ns,"text");
+    lab.setAttribute("x",tx);lab.setAttribute("y",H-8);
+    lab.setAttribute("text-anchor",i===0?"start":i===TICKS?"end":"middle");
+    lab.setAttribute("class","axis-label");
+    lab.textContent=fmtClock(new Date(tms));
+    svg.appendChild(lab);
+  }
+
+  lanes.forEach((lane,li)=>{
+    const y=padT + li*(laneH+gap);
+    const bg=document.createElementNS(ns,"rect");
+    bg.setAttribute("x",padL);bg.setAttribute("y",y);
+    bg.setAttribute("width",innerW);bg.setAttribute("height",laneH);
+    bg.setAttribute("rx",6);bg.setAttribute("class","lane-bg");
+    svg.appendChild(bg);
+
+    const lab=document.createElementNS(ns,"text");
+    lab.setAttribute("x",padL-12);lab.setAttribute("y",y+laneH/2+4);
+    lab.setAttribute("text-anchor","end");lab.setAttribute("class","lane-label");
+    lab.textContent=lane;svg.appendChild(lab);
+
+    for(const s of segs.filter(s=>s.type===lane)){
+      const xa=x(+s.start), xb=x(+s.drawEnd);
+      const w=Math.max(3,xb-xa);
+      const r=document.createElementNS(ns,"rect");
+      r.setAttribute("x",xa);r.setAttribute("y",y+6);
+      r.setAttribute("width",w);r.setAttribute("height",laneH-12);
+      r.setAttribute("rx",3);r.setAttribute("class","seg");
+      r.setAttribute("fill",COLORS[lane]);
+      const title=document.createElementNS(ns,"title");
+      title.textContent=`${lane} down\n${fmtClock(s.start)} → ${fmtClock(s.end)}  (${fmtDur(s.durMs)})`;
+      r.appendChild(title);
+      svg.appendChild(r);
+    }
+  });
+
+  host.innerHTML="";host.appendChild(svg);
+
+  const rangeEl=$("timeline-range");
+  const a=new Date(t0), b=new Date(t1);
+  const sameDay=a.toDateString()===b.toDateString();
+  rangeEl.textContent = sameDay
+    ? `${fmtDate(a)} · ${fmtClock(a)} – ${fmtClock(b)}`
+    : `${fmtDate(a)} ${fmtClock(a)} – ${fmtDate(b)} ${fmtClock(b)}`;
+}
+
+/* ---- log table ---- */
+function renderLog(segs){
+  const tb=$("log"); tb.innerHTML="";
+  $("log-count").textContent = segs.length
+    ? `${segs.length} outage${segs.length>1?"s":""}, most recent first`
+    : "Nothing to report";
+  if(!segs.length){
+    tb.innerHTML='<tr><td colspan="5" class="empty">No outages recorded.</td></tr>'; return;
+  }
+  [...segs].reverse().forEach((s,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=
+      `<td>${segs.length-i}</td>`+
+      `<td class="type"><span class="tag" style="color:${COLORS[s.type]};background:color-mix(in srgb, ${COLORS[s.type]} 16%, transparent)">${s.type}</span></td>`+
+      `<td>${fmtClock(s.start)}</td>`+
+      `<td>${fmtClock(s.end)}</td>`+
+      `<td class="dur">${fmtDur(s.durMs)}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+/* ---- pipeline ---- */
+function render(text){
+  const rows=parseCSV(text);
+  if(!rows.length){ setStatus("Parsed the file but found no valid rows.", true); return; }
+  const segs=buildSegments(rows);
+  renderStats(segs);
+  renderTimeline(segs);
+  renderLog(segs);
+  $("output").hidden=false;
+  const span=rows.length?` · monitored ${fmtClock(rows[0].ts)}–${fmtClock(rows[rows.length-1].ts)}`:"";
+  setStatus(`Loaded ${rows.length} events → ${segs.length} outage window${segs.length===1?"":"s"}${span}`);
+}
+
+function setStatus(msg,isErr){
+  const el=$("status"); el.textContent=msg;
+  el.className=isErr?"error":"";
+}
+
+async function loadFromUrl(){
+  const url=$("url").value.trim();
+  if(!url){ setStatus("Enter a URL or upload a file.",true); return; }
+  setStatus(`Fetching ${url} …`);
+  try{
+    const res=await fetch(url,{cache:"no-store"});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    render(await res.text());
+  }catch(e){
+    setStatus(`Couldn't fetch ${url} — ${e.message}. If this page isn't served from the same origin, upload the file instead.`,true);
+  }
+}
+
+/* ---- wiring ---- */
+$("load").addEventListener("click",loadFromUrl);
+$("url").addEventListener("keydown",e=>{if(e.key==="Enter")loadFromUrl();});
+$("pick").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ setStatus(`Loaded ${f.name}`); render(r.result); };
+  r.readAsText(f);
+});
+// drag & drop anywhere
+["dragover","drop"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener("drop",e=>{
+  const f=e.dataTransfer.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ setStatus(`Loaded ${f.name}`); render(r.result); };
+  r.readAsText(f);
+});
+window.addEventListener("resize",()=>{ if(!$("output").hidden && window._segs) renderTimeline(window._segs); });
+
+// keep segs around for resize redraw
+const _origRender=render;
+render=function(t){ const rows=parseCSV(t); window._segs=buildSegments(rows); _origRender(t); };
+
+// try same-origin /csv on load (harmless if it fails)
+loadFromUrl();
+</script>
+</body>
+</html>

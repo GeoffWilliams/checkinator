@@ -1,3 +1,20 @@
+http:
+  # http server enabled
+  enabled: true
+  
+  # interface to listen on
+  host: "0.0.0.0"
+
+  # port to listen on
+  port: 8000
+
+  # username and password for restricted API routes
+  username: checkinator
+  password: X
+
+  # separate log level
+  debug: false
+
 ping:
   # If any of these hosts responds, internet is up
   internet_hosts:

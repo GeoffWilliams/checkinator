@@ -19,7 +19,8 @@ import socket
 import random
 from datetime import datetime, UTC
 from zoneinfo import ZoneInfo
-
+from api import start_api
+import signal
 from enum import Enum, auto
 
 
@@ -37,9 +38,19 @@ ok_count = 0
 csv_file = None
 threads = {
     "leds": None,
-    "buzzer": None
+    "buzzer": None,
+    "api": None
 }
 
+running = True
+
+def shutdown(signum, frame):
+    global running
+    print(f"Received signal {signum}, shutting down...")
+    running = False
+
+signal.signal(signal.SIGINT, shutdown)   # Ctrl+C
+signal.signal(signal.SIGTERM, shutdown)  # kill <pid>
 
 # Firewalls (eg opnsense) will connection track ICMP traffic based on 
 # icmp_id. ping3.ping uses a consistent icmp_id based on PID, like this:
@@ -201,7 +212,12 @@ if __name__ == "__main__":
     logger.info("Starting Checkinator v%s", version)
     csv_event(CSV_EVENT_STARTED)
     
-    while True:
+    if get_config().http.enabled:
+        logger.info("HTTP API enabled")
+        threads["api"] = threading.Thread(target=start_api)
+        threads["api"].start()
+
+    while running:
         # always log the result if there is some outage
         check_result = check_network()
         if check_result != NetworkCheckResult.UP:
@@ -222,7 +238,7 @@ if __name__ == "__main__":
         # sleep between tests...
         time.sleep(get_config().ping.interval)
 
-    # FIXME - of course, this can only be reached if the 
-    # loop above has a terminal condition, which it does not...
     csv_event(CSV_EVENT_STOPPED)
-    
+    if threads["api"]: 
+        threads["api"].join() 
+    logger.info("exited cleanly")
