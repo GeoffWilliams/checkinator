@@ -1,4 +1,5 @@
 from flask import Flask, jsonify, send_file, request, abort
+from werkzeug.serving import make_server
 from settings import (
     get_config
 )
@@ -18,6 +19,7 @@ FILES_DIR = os.path.join(BASE_DIR, "..", "res")
 
 logger = logging.getLogger(__name__)
 app = Flask(__name__)
+server = None
 
 api_shutdown_event = threading.Event()
 
@@ -67,17 +69,21 @@ def csv():
 
 
 def start_api():
+    global server
     if not get_config().http.enabled:
         logger.info("HTTP API disabled in config file")
         return
     
     logger.info("start HTTP api...")
-    app.run(
-        host=get_config().http.host, 
-        port=get_config().http.port, 
-        debug=get_config().http.debug
+    server = make_server(
+        get_config().http.host, 
+        get_config().http.port, 
+        app
     )
 
-def shutdown_thread(msg):
-    logger.info(msg)
-    api_shutdown_event.set()
+    server.serve_forever()
+
+def stop_api():
+    if not get_config().http.enabled:
+        return
+    server.shutdown() 

@@ -19,7 +19,7 @@ import socket
 import random
 from datetime import datetime, UTC
 from zoneinfo import ZoneInfo
-from api import start_api
+from api import start_api, stop_api
 import signal
 from enum import Enum, auto
 
@@ -44,13 +44,20 @@ threads = {
 
 running = True
 
-def shutdown(signum, frame):
+
+def shutdown_handler(signum, frame):
     global running
     print(f"Received signal {signum}, shutting down...")
     running = False
 
-signal.signal(signal.SIGINT, shutdown)   # Ctrl+C
-signal.signal(signal.SIGTERM, shutdown)  # kill <pid>
+    logger.info("Shutdown requested...")
+    stop_api()
+    time.sleep(1)
+
+    logger.info("bye")    
+
+signal.signal(signal.SIGINT, shutdown_handler)   # Ctrl+C
+signal.signal(signal.SIGTERM, shutdown_handler)  # kill <pid>
 
 # Firewalls (eg opnsense) will connection track ICMP traffic based on 
 # icmp_id. ping3.ping uses a consistent icmp_id based on PID, like this:
