@@ -2,3 +2,7 @@
 venv
 debian/checkinator
 dist
+**/*.lck
+kicad/.history
+kicad/fp-info-cache
+kicad/checkinator-backups
