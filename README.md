@@ -32,6 +32,13 @@ Click to watch a live alarm, diagnosing a real internet outage:
 * Alarm test mode
 * Web server for viewing/downloading the CSV file (port 8000)
 
+## Make one
+
+* [Build guide](docs/build.md)
+* [Painting notes](docs/painting.md)
+* [PCB assembly](docs/pcb_assembly.md)
+* [Developer notes](docs/develop.md)
+
 ## Todo
 
 * Do something with the OLED, perhaps "Days since last outage"
