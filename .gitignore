@@ -6,3 +6,10 @@ dist
 kicad/.history
 kicad/fp-info-cache
 kicad/checkinator-backups
+# debhelper build artefacts
+debian/.debhelper/
+debian/files
+debian/*.substvars
+debian/*.debhelper
+debian/*.debhelper.log
+debian/debhelper-build-stamp

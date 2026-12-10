@@ -1,11 +1,11 @@
 #!/bin/sh
-# postrm script for pitilt
+# postrm script for checkinator
 set -e
 
 case "$1" in
     purge)
-        rm -rf /etc/pitilt
-        rm -rf /var/lib/pitilt
+        rm -rf /etc/checkinator
+        rm -rf /var/lib/checkinator
 
         ;;
 
